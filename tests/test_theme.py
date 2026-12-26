@@ -1,6 +1,7 @@
 import sys
 sys.path.append('../aquarel')
 
+import json
 import unittest
 import matplotlib.pyplot as plt
 from aquarel import Theme
@@ -12,6 +13,33 @@ class TestTheme(unittest.TestCase):
         print("\n***** set up *****")
         print("> set up a test theme")
 
+
+    def test_from_context(self):
+        with plt.rc_context({"lines.linewidth": 4.0, "figure.figsize": [5, 3]}):
+            theme = Theme.from_context(name="Saved")
+            plt.rcParams["figure.figsize"][0] = 10
+            plt.rcParams["lines.linewidth"] = 1.0
+
+        self.assertEqual(theme.info["name"], "Saved")
+        self.assertNotIn("backend", theme.overrides)
+        with plt.rc_context():
+            theme.apply()
+            self.assertEqual(plt.rcParams["figure.figsize"], [5, 3])
+            self.assertEqual(plt.rcParams["lines.linewidth"], 4.0)
+            theme.set_lines(width=2.0).apply()
+            self.assertEqual(plt.rcParams["lines.linewidth"], 2.0)
+
+    def test_from_context_round_trip(self):
+        palette = cycler("color", ["red", "blue"])
+        with plt.rc_context({"axes.prop_cycle": palette, "xtick.direction": "in",
+                             "ytick.direction": "out"}):
+            theme = Theme.from_context()
+
+        with plt.rc_context():
+            Theme.from_dict(json.loads(str(theme))).apply()
+            self.assertEqual(plt.rcParams["axes.prop_cycle"], palette)
+            self.assertEqual(plt.rcParams["xtick.direction"], "in")
+            self.assertEqual(plt.rcParams["ytick.direction"], "out")
 
     def test_set_overrides(self):
         print(f"\n***** set overrides *****")
