@@ -1,3 +1,4 @@
+from copy import deepcopy
 from typing import Union, Optional, List
 from cycler import cycler
 import matplotlib as mpl
@@ -744,6 +745,38 @@ class Theme:
             }
         )
         return self
+
+    @classmethod
+    def from_context(cls, name: Optional[str] = None, description: Optional[str] = None):
+        """Capture the current Matplotlib style as an independent theme.
+
+        Keep settings that differ from the defaults restored by apply().
+        Settings without an equivalent theme parameter become overrides.
+        """
+        theme = cls(name=name, description=description)
+        overrides = {
+            key: deepcopy(value)
+            for key, value in mpl.rcParams.copy().items()
+            if key != "backend" and value != mpl.rcParamsDefault[key]
+        }
+
+        # Represent simple palettes as lists so they survive a JSON round trip.
+        palette = overrides.get("axes.prop_cycle")
+        if palette is not None and palette.keys == {"color"}:
+            theme.set_color(palette=palette.by_key()["color"])
+            del overrides["axes.prop_cycle"]
+
+        # Keep grouped settings separate when the axes have different values.
+        for group, fields in cls._rcparams_mapping.items():
+            for field, keys in fields.items():
+                if not isinstance(keys, list) or keys[0] not in overrides:
+                    continue
+                value = overrides[keys[0]]
+                if all(key in overrides and overrides[key] == value for key in keys):
+                    theme.params.setdefault(group, {})[field] = value
+                    for key in keys:
+                        overrides.pop(key, None)
+        return theme.set_overrides(overrides)
 
     @classmethod
     def from_file(cls, filename: str):

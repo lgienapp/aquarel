@@ -86,7 +86,21 @@ theme = (
 )
 ```
 
-...and write and load your custom styles to and from disk:
+You can also capture the current Matplotlib style and reuse it after leaving a plotting context:
+
+```python
+import matplotlib.pyplot as plt
+from aquarel import Theme
+
+with plt.style.context("ggplot"):
+    theme = Theme.from_context(name="My plots")
+
+theme.set_lines(width=2).apply()
+```
+
+`from_context()` copies settings that differ from Matplotlib's defaults, excluding the backend. It keeps settings without a matching theme parameter as overrides. As with manual overrides, saving to disk requires JSON-compatible values.
+
+Write and load your custom styles to and from disk:
 
 ```python
 from aquarel import Theme
